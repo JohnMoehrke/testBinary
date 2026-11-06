@@ -3,16 +3,16 @@
 Profile:        DocumentReferenceFoo
 Parent:         DocumentReference
 Title:          "Just a simple profile of DocumentReference"
-Description:    "Profile on DocumentReference. Note: since DocumentReference ig-loader can't have .contentType specified, then the profile can't require contentType"
+Description:    "Profile on DocumentReference. The proposed requirement for attachment contentType is currently commented out."
 * status = #current
-// since DocumentReference ig-loader can't have .contentType specified, then the profile can't require contentType
+// The proposed contentType requirement is not currently enabled.
 //* content.attachment.contentType 1..1
 
 
 Instance: Dr-hello-world
 InstanceOf: DocumentReference
-Title: "DocumentReference text file data"
-Description: "Example of a hello world text file using DocumentReference. This does not have the contentType specified, and it will be filled by ig-loader based on the file extension."
+Title: "DocumentReference text file data with contentType"
+Description: "Example of a hello world text file using DocumentReference with contentType specified. The attachment loads as text/plain."
 * status = #current
 * content.attachment.id = "ig-loader-hello-world.txt"
 * content.attachment.contentType = #text/plain
@@ -27,26 +27,37 @@ Description: "Example of a hello world text file using DocumentReference. This d
 
 Instance: Dr-hello-world-mime
 InstanceOf: DocumentReference
-Title: "FAIL DocumentReference text file data with contentType specified"
-Description: "FAIL: Example of a hello world text file using DocumentReference. This does have the contentType specified."
+Title: "DocumentReference text file data with contentType specified"
+Description: "Example of a hello world text file using DocumentReference with contentType specified. The attachment loads as text/plain."
 * status = #current
 * content.attachment.id = "ig-loader-hello-world.txt"
 * content.attachment.contentType = #text/plain
 
 Instance: Dr-hello-world-markdown
 InstanceOf: DocumentReference
-Title: "FAIL DocumentReference markdown txt file data"
-Description: "Example of a hello world markdown text file using DocumentReference. This does have the contentType specified, as the content is more than just plain text. FAIL: It will not be filled by ig-loader based on the file extension."
+Title: "DocumentReference markdown text file data"
+Description: "Example of a hello world markdown text file using DocumentReference with contentType specified. The attachment loads as text/markdown."
 * status = #current
 * content.attachment.id = "ig-loader-hello-world.txt"
 * content.attachment.contentType = #text/markdown
 
-
-
-Instance: Dr-hello-world-not
+Instance: Dr-hello-world-most
 InstanceOf: DocumentReference
-Title: "FAIL DocumentReference text file because of populated other elements"
-Description: "FAIL: Example of a hello world text file using DocumentReference that fails because other attachment elements are populated. This will result in a DocumentReference that has not been loaded with the attachment, but rather holding in the id field exactly what is in this example.  This was initially noticed by populating contentType, but it also happens with any other element of the attachment. This is a bug in the ig-loader that should be fixed, as the documentation says that contentType should be supported, and it is a common element to want to populate."
+Title: "DocumentReference text file with most attachment metadata"
+Description: "Example with contentType, title, creation, and language populated. In this build, the attachment does not load; this example does not isolate which additional field causes the failure."
+* status = #current
+* content.attachment.id = "ig-loader-hello-world.txt"
+* content.attachment.contentType = #text/plain
+* content.attachment.title = "Hello World Text File"
+* content.attachment.creation = "2024-09-01T00:00:00Z"
+* content.attachment.language = #en
+
+
+
+Instance: Dr-hello-world-all
+InstanceOf: DocumentReference
+Title: "DocumentReference text file with additional attachment metadata"
+Description: "Example with contentType, title, creation, size, hash, and language populated. In this build, the attachment does not load; this example does not isolate which additional field causes the failure."
 * status = #current
 * content.attachment.id = "ig-loader-hello-world.txt"
 * content.attachment.contentType = #text/plain
@@ -82,8 +93,8 @@ Description: "Example of a DocumentReference linking to a Binary containing FHIR
 
 Instance: Dr-Ink-profiled
 InstanceOf: DocumentReferenceFoo
-Title: "FAIL: DocumentReferenceFoo example using Ink binary"
-Description: "FAIL: Example of a DocumentReference data of an ink signature png."
+Title: "DocumentReferenceFoo example using Ink binary"
+Description: "Example of a DocumentReference using ig-loader to load an ink signature PNG. The attachment loads as image/png."
 * status = #current
 * content.attachment.id = "ig-loader-ink.png"
 * content.attachment.contentType = #image/png
@@ -91,7 +102,7 @@ Description: "FAIL: Example of a DocumentReference data of an ink signature png.
 Instance: all-contents
 InstanceOf: DocumentReference
 Title: "DocumentReference with many contents"
-Description: "Example DocumentReference with many content of each kind of binary. This will FAIL on the attachment.id ig-loader as they have contentType. The attachment.url to a Binary will work."
+Description: "Example DocumentReference with file-loaded attachments and links to Binary resources. The ig-loader attachments load, and the Binary URL links point to populated Binary resources."
 * status = #current
 * content[+].attachment.id = "ig-loader-hello-world.txt"
 * content[=].attachment.contentType = #text/plain
@@ -128,8 +139,8 @@ Description: "Example of a text hello world using Binary."
 
 Instance: B-hello-world-markdown
 InstanceOf: Binary
-Title: "FAIL Binary example using Binary of text markdown"
-Description: "FAIL: Example of a markdown hello world using Binary. The contentType is specified as markdown but ignored. The contentType is important as we want the more specific mime-type."
+Title: "Binary example using Binary of text markdown"
+Description: "Example of a markdown hello world using Binary. The specified text/markdown contentType is preserved when the file is loaded."
 * contentType = #text/markdown
 * data = "ig-loader-hello-world.txt"
 
@@ -150,8 +161,8 @@ Description: "Example of a json hello world using Binary."
 
 Instance: J-hello-world-mime
 InstanceOf: Binary
-Title: "FAIL Binary example using Binary of json"
-Description: "FAIL: Example of a json hello world using Binary. The contentType is ignored, but is important as we want the more specific mime-type."
+Title: "Binary example using Binary of FHIR JSON"
+Description: "Example of a FHIR JSON file using Binary. The specified application/fhir+json contentType is preserved when the file is loaded."
 * contentType = #application/fhir+json
 * data = "ig-loader-hello-world.json"
 
@@ -164,8 +175,8 @@ Description: "Example of a xml hello world using Binary."
 
 Instance: x-hello-world-mime
 InstanceOf: Binary
-Title: "FAIL Binary example using Binary of xml"
-Description: "FAIL: Example of a xml hello world using Binary. The contentType is ignored, but is important as we want the more specific mime-type."
+Title: "Binary example using Binary of FHIR XML"
+Description: "Example of a FHIR XML file using Binary. The specified application/fhir+xml contentType is preserved when the file is loaded."
 * contentType = #application/fhir+xml
 * data = "ig-loader-hello-world.xml"
 
@@ -257,14 +268,13 @@ Description: "A bundle containing various Binary and DocumentReference examples.
 Profile: MediaFoo
 Parent: Media
 Title: "Just a simple profile of Media"
-Description: "Profile on Media. Note: since Media ig-loader can't have .contentType specified, then the profile can't require contentType"
+Description: "Profile on Media that fixes status to completed; it does not require a contentType."
 * status = #completed
 
 Instance: Media-hello-world
 InstanceOf: MediaFoo
 Title: "Media example using Media of text"
-Description: "Example of a hello world text file using Media. This does not have the content
-Type specified, and it will be filled by ig-loader based on the file extension."
+Description: "Example of a Media resource linking to an external PDF URL. The specified contentType is text/plain."
 * status = #completed
 * content.contentType = #text/plain
 * content.title = "Hello World PDF Link"
@@ -275,7 +285,7 @@ Type specified, and it will be filled by ig-loader based on the file extension."
 Instance: Media-Ink-profiled
 InstanceOf: MediaFoo
 Title: "MediaFoo example using Ink binary"
-Description: "Example of a Media data of an ink signature png. Note: since Media ig-loader can't have .contentType specified, then the contentType is not specified here, but it will be filled by ig-loader based on the file extension."
+Description: "Example of a Media resource using ig-loader to load an ink signature PNG. The attachment loads as image/png."
 * status = #completed
 * content.id = "ig-loader-ink.png"
 * content.contentType = #image/png
@@ -365,6 +375,8 @@ Description: "Example of an Observation resource referencing a DocumentReference
 * valueQuantity.unit = #g/dL
 * valueQuantity.system = "http://unitsofmeasure.org"
 * valueQuantity.code = #g/dL
+* performer.display = "Performer Doe"
+* effectiveDateTime = "2024-09-21T18:53:00.8116604+00:00"
 
 Instance: ProvenanceWithInlinePractitioner
 InstanceOf: Provenance

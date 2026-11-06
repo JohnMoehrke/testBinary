@@ -4,7 +4,7 @@ This creates IG with binary examples using the [IG Publisher ig-loader BinaryAdj
 <div markdown="1" class="dragon">
 
 ig-loader does not fully work.
-- contentType should be allowed and used
+- some cases the given mime-type is not used
 - other elements of attachment should be allowed (title, creation, etc)
 
 </div>
@@ -14,10 +14,11 @@ ig-loader does not fully work.
 
 The results below were checked in the generated resource JSON with IG Publisher 3.0.1. Generating an HTML example page does **not** mean ig-loader successfully loaded its file.
 
-- **PASS (attachment loading):** the `ig-loader-...` marker in `Attachment.id` is removed and the file is embedded as base64 in `Attachment.data`.
-- **FAIL (attachment loading):** `Attachment.id` still contains `ig-loader-...` and no file data is embedded. This occurs in the DocumentReference and Media ig-loader examples below.
-- **PASS (Binary loading):** the marker in `Binary.data` is replaced by base64 file data. The resource's own `Binary.id` is not a loader marker and is expected to remain.
-- **PARTIAL (Binary contentType):** file data loads, but the requested contentType is replaced by the type inferred from the file extension.
+- **PASS (attachment loaded):** the `ig-loader-...` marker in `Attachment.id` is removed and the file is embedded as base64 in `Attachment.data`.
+- **PARTIAL PASS (attachment metadata):** additional attachment fields are preserved and the resource passes FHIR validation, but the file is not loaded: `Attachment.id` retains `ig-loader-...` and no file data is embedded. The metadata itself does not cause a FHIR validation error.
+- **FHIR validation is separate:** a resource can pass FHIR validation (including with zero QA errors) while ig-loader fails to load its file. The results below distinguish those outcomes.
+- **PASS (Binary loading):** the marker in `Binary.data` is replaced by base64 file data.
+- **PASS (Binary contentType):** file data loads and the requested contentType is preserved, including when it differs from the type inferred from the file extension.
 - **LINK ONLY:** an attachment URL points to a Binary or external resource; the attachment itself does not use ig-loader. A Binary link works here when its target Binary has loaded data.
 
 ### Binary examples:
@@ -28,32 +29,33 @@ The results below were checked in the generated resource JSON with IG Publisher 
 - [Binary of XML](Binary-x-hello-world.html): **PASS**, embeds the XML file with `application/xml`
 - [Binary of PDF](Binary-p-hello-world.html): **PASS**, embeds the PDF file with `application/pdf`
 - [Binary of CQL](Binary-C-hello-world.html): **PASS**, embeds the FHIR R4 CQL source with `text/cql`
-- **Binary does not fully work with specified contentType, as the contentType is ignored, and the file extension is used to determine the contentType instead.**
-  - [Binary of a TEXT MARKDOWN with contentType specified](Binary-B-hello-world-markdown.html): **PARTIAL**, data loads but is marked as text/plain instead of text/markdown
-  - [Binary of a XML with fhir contentType specified](Binary-x-hello-world-mime.html): **PARTIAL**, data loads but is marked as application/xml instead of application/fhir+xml
-  - [Binary of a JSON with fhir contentType specified](Binary-J-hello-world-mime.html): **PARTIAL**, data loads but is marked as application/json instead of application/fhir+json
+- Binary preserves the specified contentType, even when it differs from the type inferred from the file extension:
+  - [Binary of a TEXT MARKDOWN with contentType specified](Binary-B-hello-world-markdown.html): **PASS**, data loads with `text/markdown`
+  - [Binary of a XML with fhir contentType specified](Binary-x-hello-world-mime.html): **PASS**, data loads with `application/fhir+xml`
+  - [Binary of a JSON with fhir contentType specified](Binary-J-hello-world-mime.html): **PASS**, data loads with `application/fhir+json`
 
 ### DocumentReference examples:
 
-- [DocumentReference of TEXT without contentType](DocumentReference-Dr-hello-world-no-contentType.html): **FAIL**, `content.attachment.id` retains `ig-loader-hello-world.txt`, with no data
-- [DocumentReference of TEXT with contentType](DocumentReference-Dr-hello-world.html): **FAIL**, the same loader ID remains, with no data
-- [DocumentReference of CQL without contentType](DocumentReference-Dr-hello-world-cql-no-contentType.html): **FAIL**, `content.attachment.id` retains `ig-loader-hello-world.cql`, with no data
-- [DocumentReference of CQL with contentType](DocumentReference-Dr-hello-world-cql.html): **FAIL**, the same loader ID remains, with no data
+- [DocumentReference of TEXT without contentType](DocumentReference-Dr-hello-world-no-contentType.html): **PASS**, loader ID is removed and file data is embedded; contentType is inferred as `text/plain`
+- [DocumentReference of TEXT with contentType](DocumentReference-Dr-hello-world.html): **PASS**, loader ID is removed and file data is embedded as `text/plain`
+- [DocumentReference of CQL without contentType](DocumentReference-Dr-hello-world-cql-no-contentType.html): **PASS**, loader ID is removed and file data is embedded; contentType is inferred as `text/cql`
+- [DocumentReference of CQL with contentType](DocumentReference-Dr-hello-world-cql.html): **PASS**, loader ID is removed and file data is embedded as `text/cql`
 - [DocumentReference linking to a CQL Binary](DocumentReference-Dr-hello-world-cql-binary.html): **PASS as a link**, uses an attachment URL with `text/cql`; the target Binary contains the file data
-- **Populating contentType does not cause ig-loader to load these DocumentReference attachments. Omitting it also fails in this build.**
-  - [Another DocumentReference of TEXT with contentType](DocumentReference-Dr-hello-world-mime.html): **FAIL**, the loader ID remains, with no data
-  - [DocumentReference of a markdown txt file](DocumentReference-Dr-hello-world-markdown.html): **FAIL**, the loader ID remains, with no data
-  - [DocumentReference with other attachment metadata](DocumentReference-Dr-hello-world-not.html): **FAIL**, the loader ID remains, with no data. The supplied title `Hello World Text File` is preserved; title preservation does not indicate successful loading, and this example does not isolate title from the other metadata.
+- These DocumentReference attachments load when only contentType is populated:
+  - [Another DocumentReference of TEXT with contentType](DocumentReference-Dr-hello-world-mime.html): **PASS**, loader ID is removed and file data is embedded as `text/plain`
+  - [DocumentReference of a markdown txt file](DocumentReference-Dr-hello-world-markdown.html): **PASS**, loader ID is removed and file data is embedded as `text/markdown`
+  - [DocumentReference with most attachment metadata](DocumentReference-Dr-hello-world-most.html): **PARTIAL PASS**, the extra metadata is preserved and the resource passes FHIR validation, but the loader ID remains and no file data is embedded. The metadata does not cause a FHIR validation error.
+  - [DocumentReference with full attachment metadata](DocumentReference-Dr-hello-world-all.html): **PARTIAL PASS**, the extra metadata is preserved and the resource passes FHIR validation, but the loader ID remains and no file data is embedded. The metadata does not cause a FHIR validation error.
 
-- [DocumentReference with many content attachments both data and Binary](DocumentReference-all-contents.html): **MIXED**, all six file-loaded attachments (TEXT, PNG, JSON, XML, PDF, CQL) retain their `ig-loader-...` IDs without data. All six Binary URL links point to populated Binary resources; those links do not use attachment ig-loader processing.
+- [DocumentReference with many content attachments both data and Binary](DocumentReference-all-contents.html): **MIXED**, all six file-loaded attachments (TEXT, PNG, JSON, XML, PDF, CQL) have their loader IDs removed and file data embedded. All six Binary URL links point to populated Binary resources; those links do not use attachment ig-loader processing.
 
 The CQL examples use the same `hello-world.cql` source library with `using FHIR version '4.0.1'` and a simple greeting expression in Patient context. The [Hello World Library](Library-HelloWorld.html) **successfully loads** the CQL source: its attachment loader ID is removed, CQL data is embedded, and translated ELM XML is generated. The Binary and DocumentReference patterns demonstrate CQL source (`text/cql`), not translated ELM JSON or XML. The multi-attachment example includes CQL both as an ig-loader attachment and as a link to a Binary.
 
 ### Profiling DocumentReference
 
-**The intended test is whether a profile can require contentType while using ig-loader. In this build, neither the profiled example with contentType nor the unprofiled examples omitting it successfully load their attachments. Relaxing the profile therefore does not demonstrate a working workaround.**
+**The intended test is whether a profile can require contentType while using ig-loader. The profiled example successfully loads its attachment, but this profile does not currently require contentType; the proposed constraint remains commented out.**
 - [DocumentReferenceFoo profile](StructureDefinition-DocumentReferenceFoo.html): fixes status to `current`; the proposed requirement for attachment contentType is commented out, so contentType is not currently required by this profile
-- [Profiled DocumentReference](DocumentReference-Dr-Ink-profiled.html): **FAIL**, `content.attachment.id` retains `ig-loader-ink.png`, with no data
+- [Profiled DocumentReference](DocumentReference-Dr-Ink-profiled.html): **PASS**, loader ID is removed and PNG data is embedded as `image/png`
 
 ### Media example
 
@@ -61,7 +63,7 @@ Note that Media is removed from FHIR in R5. So it only exists in R4. Thus recomm
 
 - [MediaFoo profile](StructureDefinition-MediaFoo.html): fixes status to `completed`; does not require contentType
 - [Media example](Media-Media-hello-world.html): **LINK ONLY**, uses an external URL, not ig-loader. The title `Hello World PDF Link` is preserved; the specified `text/plain` does not match the URL's `.pdf` extension.
-- [Media using ig-loader](Media-Media-Ink-profiled.html): **FAIL**, `content.id` retains `ig-loader-ink.png`, with no data
+- [Media using ig-loader](Media-Media-Ink-profiled.html): **PASS**, loader ID is removed and PNG data is embedded as `image/png`
 
 ### Document Bundle and its inline resources
 
@@ -95,12 +97,12 @@ These examples test explicit base64 data and resource references, not ig-loader.
 - [Documentation on BinaryAdjunctFile](https://build.fhir.org/ig/FHIR/ig-guidance/binaries.html)
 - [GitHub repo](https://github.com/JohnMoehrke/testBinary)
 - [ig publisher is not handling DocumentReference right](https://chat.fhir.org/#narrow/channel/179252-IG-creation/topic/DocumentReference.20ig-loader.20is.20broken/with/634072838)
-  - https://github.com/HL7/fhir-ig-publisher/pull/1420
+  - [Fix adjunct artifact content type handling](https://github.com/HL7/fhir-ig-publisher/pull/1420) -- MERGED
 - [ig publisher still fails](https://chat.fhir.org/#narrow/stream/215610-shorthand/topic/ig-loader.20examples) -- CLOSED
   - [ig publisher issue](https://github.com/HL7/fhir-ig-publisher/issues/355) -- CLOSED
 - [chat thread](https://chat.fhir.org/#narrow/stream/179252-IG-creation/topic/binary.20resources)
 - [sushi chat thread](https://chat.fhir.org/#narrow/stream/215610-shorthand/topic/.22Big.20data.22)
 - [sushi binary adjunct chat thread](https://chat.fhir.org/#narrow/stream/215610-shorthand/topic/Binary.20Adjunct)
   - with resolved [sushi bug](https://github.com/FHIR/sushi/issues/1005)
-- [DocumentReference contentType can not be populated](https://github.com/HL7/fhir-ig-publisher/issues/1257) -- WRONGLY CLOSED, as it still happens.
-- [ig-loader does not allow any attachment elements](https://github.com/HL7/fhir-ig-publisher/issues/1272)
+- [DocumentReference contentType can not be populated](https://github.com/HL7/fhir-ig-publisher/issues/1257) -- FIXED by merged [PR #1420](https://github.com/HL7/fhir-ig-publisher/pull/1420); the issue itself remains open upstream.
+- [ig-loader does not allow any attachment elements](https://github.com/HL7/fhir-ig-publisher/issues/1272) -- OPEN. [Dr-hello-world-most](DocumentReference-Dr-hello-world-most.html) and [Dr-hello-world-all](DocumentReference-Dr-hello-world-all.html) are partial passes: the extra attachment metadata is preserved without causing FHIR validation errors, but the file itself is not loaded. These examples do not isolate which metadata element is associated with the loading failure.
